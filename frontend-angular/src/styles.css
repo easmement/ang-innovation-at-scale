@@ -1,0 +1,462 @@
+:root {
+  /* One colour per card type, reused by cards, links, legend and minimap. */
+  --musician: #f2b84b;
+  --band: #3fc1b0;
+  --album: #a78bfa;
+  --venue: #f472b6;
+
+  --bg: #0d0d12;
+  --card-bg: #191922;
+  --panel-bg: rgba(22, 22, 30, 0.92);
+  --panel-solid: #15151c;
+  --input-bg: #101016;
+  --hover-bg: rgba(255, 255, 255, 0.07);
+  --border: #2c2c3a;
+  --text: #ecebf2;
+  --text-muted: #9b99ad;
+  --dot: #2a2a36;
+  --minimap-bg: #14141b;
+  --control-bg: #1d1d27;
+  --control-bg-hover: #2a2a38;
+
+  --font-display: "Fraunces", Georgia, serif;
+  --font-body: "Geist", system-ui, sans-serif;
+
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- Layout ---- */
+.shell {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+}
+
+.canvas {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  background-color: var(--bg);
+  /* Dot grid; its size and offset follow the pan and zoom. */
+  background-image: radial-gradient(circle, var(--dot) 1px, transparent 1.5px);
+}
+
+.canvas:active {
+  cursor: grabbing;
+}
+
+.pane {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.edges {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.edge-label {
+  position: absolute;
+  padding: 2px 6px;
+  transform: translate(-50%, -50%);
+  border-radius: 4px;
+  background: var(--panel-bg);
+  color: var(--text);
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.node {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transition: opacity 150ms;
+}
+
+/* ---- Entity colours: each type class sets --accent for its card / panel ---- */
+.musician { --accent: var(--musician); }
+.band { --accent: var(--band); }
+.album { --accent: var(--album); }
+.venue { --accent: var(--venue); }
+
+/* ---- Cards ---- */
+.card {
+  display: block;
+  width: 230px;
+  min-height: 130px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--card-bg);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-top: 4px solid var(--accent);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: grab;
+  transition: opacity 150ms, box-shadow 150ms, transform 150ms;
+}
+
+.card:hover {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent), 0 8px 22px rgba(0, 0, 0, 0.5);
+}
+
+.card-type {
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.card-title {
+  margin: 2px 0 6px;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.card-line {
+  color: var(--text-muted);
+}
+
+.card-line strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.chip {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--text);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+/* Selection and dimming, set on the card's wrapper. */
+.focus .card {
+  box-shadow: 0 0 0 3px var(--accent), 0 10px 28px rgba(0, 0, 0, 0.6);
+}
+
+.dim {
+  opacity: 0.15;
+}
+
+/* ---- Toolbar ---- */
+.toolbar {
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  z-index: 5;
+  width: 290px;
+  max-height: calc(100vh - 30px);
+  overflow-y: auto;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(6px);
+  color: var(--text);
+  font-size: 13px;
+  cursor: default;
+  user-select: text;
+}
+
+.title {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.search {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--input-bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.search:focus {
+  outline: 2px solid var(--musician);
+  outline-offset: 1px;
+}
+
+.matches {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.matches button,
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.matches button {
+  width: 100%;
+}
+
+.matches button:hover,
+.link:hover {
+  background: var(--hover-bg);
+}
+
+.filters {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.filters legend {
+  padding: 0 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.filters label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.swatch {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.line {
+  display: inline-block;
+  flex: none;
+  width: 22px;
+}
+
+.hint {
+  margin: 10px 0 0;
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.message {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 10;
+  max-width: 420px;
+  padding: 18px 22px;
+  transform: translate(-50%, -50%);
+  border-radius: 12px;
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  text-align: center;
+  cursor: default;
+}
+
+/* ---- Zoom controls and minimap ---- */
+.controls {
+  position: absolute;
+  bottom: 15px;
+  left: 15px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+}
+
+.controls button {
+  width: 27px;
+  height: 27px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--control-bg);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.controls button:last-child {
+  border-bottom: 0;
+}
+
+.controls button:hover {
+  background: var(--control-bg-hover);
+}
+
+.minimap {
+  position: absolute;
+  right: 15px;
+  bottom: 15px;
+  z-index: 5;
+  background: var(--minimap-bg);
+  cursor: grab;
+}
+
+.minimap-mask {
+  fill: rgba(10, 10, 14, 0.7);
+  stroke: var(--border);
+}
+
+/* ---- Detail panel ---- */
+.panel {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 360px;
+  overflow-y: auto;
+  padding: 20px 22px 28px;
+  background: var(--panel-solid);
+  border-left: 4px solid var(--accent);
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.panel-title {
+  margin: 2px 0 2px;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.panel h3 {
+  margin: 20px 0 6px;
+  color: var(--accent);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.close:hover {
+  color: var(--text);
+}
+
+.props {
+  display: grid;
+  gap: 6px;
+  margin: 14px 0 0;
+}
+
+.props div {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 8px;
+}
+
+.props dt {
+  color: var(--text-muted);
+}
+
+.props dd {
+  margin: 0;
+}
+
+.list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: grid;
+  gap: 1px;
+}
+
+.list li:has(.date) {
+  grid-template-columns: 96px 1fr;
+  gap: 8px;
+}
+
+.date {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.list .muted {
+  padding-left: 20px;
+  font-size: 12px;
+}
+
+.list li:has(.date) .muted {
+  padding-left: 0;
+}

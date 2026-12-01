@@ -1,0 +1,28 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: jazz-kb
+  datasource:
+    # Local SQLite file, created next to the working directory on first start.
+    url: jdbc:sqlite:${JAZZ_KB_DB:jazz-kb.db}?foreign_keys=on
+    driver-class-name: org.sqlite.JDBC
+    hikari:
+      # SQLite allows one writer at a time; a single connection avoids SQLITE_BUSY errors.
+      maximum-pool-size: 1
+  jpa:
+    database-platform: org.hibernate.community.dialect.SQLiteDialect
+    open-in-view: false
+    hibernate:
+      # The schema is owned by schema.sql, not Hibernate.
+      ddl-auto: none
+  sql:
+    init:
+      # schema.sql uses CREATE TABLE IF NOT EXISTS and data.sql uses INSERT OR IGNORE,
+      # so running them on every start is safe and keeps your own edits.
+      mode: always
+
+jazz-kb:
+  cors:
+    allowed-origins: http://localhost:4200

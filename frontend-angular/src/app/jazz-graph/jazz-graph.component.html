@@ -1,0 +1,142 @@
+<div class="shell">
+  <div
+    #canvas
+    class="canvas"
+    [style.background-size]="backgroundSize()"
+    [style.background-position]="backgroundPosition()"
+    (pointerdown)="onPointerDown($event)"
+    (pointermove)="onPointerMove($event)"
+    (pointerup)="onPointerUp()"
+    (pointercancel)="onPointerUp()"
+    (wheel)="onWheel($event)"
+  >
+    @if (error(); as message) {
+      <div class="message no-pan">
+        <strong>Could not load the knowledge base.</strong>
+        <p>{{ message }}</p>
+        <p>Is the Spring Boot API running on http://localhost:8080?</p>
+      </div>
+    } @else if (!graph()) {
+      <div class="message no-pan">Loading the knowledge base…</div>
+    }
+
+    <div class="pane" [style.transform]="paneTransform()">
+      <svg class="edges" aria-hidden="true">
+        @for (e of displayEdges(); track e.id) {
+          <line
+            [attr.x1]="e.x1"
+            [attr.y1]="e.y1"
+            [attr.x2]="e.x2"
+            [attr.y2]="e.y2"
+            [attr.stroke]="e.color"
+            [attr.stroke-width]="e.width"
+            [attr.stroke-dasharray]="e.dash"
+            [attr.opacity]="e.opacity"
+          />
+        }
+      </svg>
+      @for (e of displayEdges(); track e.id) {
+        @if (e.label) {
+          <div class="edge-label" [style.left.px]="(e.x1 + e.x2) / 2" [style.top.px]="(e.y1 + e.y2) / 2">
+            {{ e.label }}
+          </div>
+        }
+      }
+      @for (n of visibleNodes(); track n.id) {
+        @let p = position(n.id);
+        @let state = nodeState(n.id);
+        <div
+          class="node"
+          [attr.data-id]="n.id"
+          [class.focus]="state === 'focus'"
+          [class.dim]="state === 'dim'"
+          [style.width.px]="CARD_WIDTH"
+          [style.transform]="'translate(' + p.x + 'px, ' + p.y + 'px)'"
+        >
+          <app-card [entity]="n" />
+        </div>
+      }
+    </div>
+
+    <div class="toolbar no-pan">
+      <h1 class="title">Jazz Knowledge Base</h1>
+      <input
+        class="search"
+        type="search"
+        placeholder="Search musicians, bands, albums, venues…"
+        [value]="query()"
+        (input)="setQuery($any($event.target).value)"
+        aria-label="Search cards"
+      />
+      @if (searchMatches(); as matches) {
+        <ul class="matches">
+          @if (matches.length === 0) {
+            <li class="muted">No matches</li>
+          }
+          @for (n of matches.slice(0, 8); track n.id) {
+            <li>
+              <button type="button" (click)="focusCard(n.id)">
+                <span class="swatch" [style.background]="'var(--' + n.type + ')'"></span>
+                {{ n.label }}
+              </button>
+            </li>
+          }
+        </ul>
+      }
+
+      <fieldset class="filters">
+        <legend>Cards</legend>
+        @for (t of ENTITY_TYPES; track t.type) {
+          <label>
+            <input type="checkbox" [checked]="visibleTypes().has(t.type)" (change)="toggleType(t.type)" />
+            <span class="swatch" [style.background]="t.color"></span>
+            {{ t.label }}
+          </label>
+        }
+      </fieldset>
+      <fieldset class="filters">
+        <legend>Links</legend>
+        @for (t of LINK_TYPES; track t.type) {
+          <label>
+            <input type="checkbox" [checked]="visibleLinks().has(t.type)" (change)="toggleLink(t.type)" />
+            <span class="line" [style.border-top]="'2px ' + (t.dashed ? 'dashed' : 'solid') + ' ' + t.color"></span>
+            {{ t.label }}
+          </label>
+        }
+      </fieldset>
+      <p class="hint">Click a card to see its links · drag cards to rearrange</p>
+    </div>
+
+    <div class="controls no-pan">
+      <button type="button" (click)="zoomIn()" aria-label="Zoom in" title="Zoom in">+</button>
+      <button type="button" (click)="zoomOut()" aria-label="Zoom out" title="Zoom out">−</button>
+      <button type="button" (click)="fitView()" aria-label="Fit view" title="Fit view">⤢</button>
+    </div>
+
+    @let mm = minimap();
+    <svg
+      class="minimap no-pan"
+      role="img"
+      aria-label="Mini map"
+      [attr.width]="MINIMAP_W"
+      [attr.height]="MINIMAP_H"
+      [attr.viewBox]="mm.viewBox"
+      (pointerdown)="onMinimapPointerDown($event)"
+    >
+      @for (r of mm.rects; track $index) {
+        <rect [attr.x]="r.x" [attr.y]="r.y" [attr.width]="r.w" [attr.height]="r.h" [attr.rx]="10" [attr.fill]="'var(--' + r.type + ')'" />
+      }
+      <path class="minimap-mask" [attr.d]="mm.mask" fill-rule="evenodd" [attr.stroke-width]="mm.strokeWidth" />
+    </svg>
+  </div>
+
+  @if (selected(); as entity) {
+    <app-detail-panel
+      [entity]="entity"
+      [edges]="selectedEdges()"
+      [entityById]="entityById()"
+      (selected)="focusCard($event)"
+      (closed)="selectedId.set(null)"
+    />
+  }
+</div>
